@@ -1,6 +1,6 @@
 {
   "name": "dm2text",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "GPL-3.0-only",
   "author": "Piero A. Postigo Rocchetti",
@@ -40,6 +40,6 @@
     "jsdom": "^30.0.1",
     "typescript": "latest",
     "vitest": "latest",
-    "wxt": "latest"
+    "wxt": "^0.21.4"
   }
 }
