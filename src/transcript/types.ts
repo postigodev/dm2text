@@ -18,6 +18,7 @@ export interface ReplyContext {
 export interface NormalizedMessage {
   signature: string;
   sender: string;
+  senderFromNeighbor?: boolean;
   timestamp?: TimestampParts;
   content: MessageContent;
   reply?: ReplyContext;

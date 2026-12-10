@@ -1,10 +1,37 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { mergeWindow } from '../transcript/merge';
+import type { MergeState } from '../transcript/types';
 import { findMessageRoot, findMessageScroller } from './discovery';
 import { parseMessage } from './parse-message';
 import { parseMountedWindow } from './parse-window';
 
 describe('Instagram DOM adapter', () => {
+  it('keeps outgoing messages across repeated windows with missing layout', () => {
+    document.body.innerHTML = `
+      <div id="scroller">
+        <div role="row" aria-label="Message"><div dir="auto">First</div></div>
+        <div role="row" aria-label="Message">
+          <span aria-label="Sender">Person A</span>
+          <div dir="auto">Second</div>
+        </div>
+      </div>
+    `;
+    const scroller = requiredElement('#scroller');
+    const hidden = parseMountedWindow(scroller);
+    scroller.getBoundingClientRect = () => rect(0, 1000);
+    requiredElement('[dir="auto"]').getBoundingClientRect = () => rect(800, 100);
+    const visible = parseMountedWindow(scroller);
+    const state = [hidden, visible, hidden].reduce<MergeState>(mergeWindow, {
+      messages: [],
+      nextKey: 0,
+    });
+    expect(state.messages.map((message) => message.sender)).toEqual([
+      'You',
+      'Person A',
+    ]);
+  });
+
   it('discovers only the active column-reverse message scroller', () => {
     loadFixture('individual');
     const scroller = document.querySelector<HTMLElement>('[aria-label="Messages"]');
@@ -160,12 +187,12 @@ describe('Instagram DOM adapter', () => {
     ).toEqual(['Unknown', 'You', 'Person A']);
   });
 
-  it('detects an offscreen outgoing message from stable flex alignment', () => {
+  it.each(['flex-end', 'flow-end'])('detects offscreen outgoing messages with %s', (end) => {
     document.body.innerHTML = `
       <div id="scroller">
         <div id="outgoing">
           <div role="group">
-            <div style="display:flex;align-items:flex-end;justify-content:flex-end">
+            <div id="alignment" style="display:flex;align-items:flex-end;justify-content:flex-end">
               <div style="display:flex;align-items:center;flex-direction:row-reverse;justify-content:flex-start">
                 <div dir="auto">offscreen-message</div>
               </div>
@@ -174,6 +201,21 @@ describe('Instagram DOM adapter', () => {
         </div>
       </div>
     `;
+
+    // jsdom drops flow-end in inline CSS. Simulate Chrome's computed values.
+    if (end === 'flow-end') {
+      const computed = window.getComputedStyle;
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+        const style = computed(element);
+        if (element.id === 'alignment') {
+          Object.defineProperties(style, {
+            alignItems: { value: end },
+            justifyContent: { value: end },
+          });
+        }
+        return style;
+      });
+    }
 
     expect(
       parseMessage(requiredElement('#outgoing'), {
@@ -400,7 +442,7 @@ describe('Instagram DOM adapter', () => {
             <a href="/person-a/" aria-label="Open the profile page of Person A">
               <img alt="user-profile-picture" />
             </a>
-            <div role="none"><span>🐥</span></div>
+            <div role="none"><span>??</span></div>
           </div>
         </div>
         <div></div><div></div><div></div><div></div>
@@ -410,7 +452,7 @@ describe('Instagram DOM adapter', () => {
     expect(parseMountedWindow(requiredElement('#scroller')).messages).toMatchObject([
       {
         sender: 'Person A',
-        content: { type: 'text', text: '🐥' },
+        content: { type: 'text', text: '??' },
       },
     ]);
   });

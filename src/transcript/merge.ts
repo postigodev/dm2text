@@ -84,14 +84,15 @@ function reconcileAlignedMessage(
   existing: TranscriptMessage,
   incoming: NormalizedMessage,
 ): TranscriptMessage {
-  const sender =
-    senderSpecificity(incoming.sender) > senderSpecificity(existing.sender)
-      ? incoming.sender
-      : existing.sender;
+  const source =
+    senderSpecificity(incoming) > senderSpecificity(existing)
+      ? incoming
+      : existing;
 
   return {
     ...existing,
-    sender,
+    sender: source.sender,
+    senderFromNeighbor: source.senderFromNeighbor ?? false,
     ...(existing.timestamp
       ? { timestamp: existing.timestamp }
       : incoming.timestamp
@@ -105,10 +106,10 @@ function reconcileAlignedMessage(
   };
 }
 
-function senderSpecificity(sender: string): number {
+function senderSpecificity({ sender, senderFromNeighbor }: NormalizedMessage): number {
   if (sender === 'Unknown') return 0;
-  if (sender === 'You') return 1;
-  return 2;
+  const base = senderFromNeighbor ? 1 : 3;
+  return sender === 'You' ? base : base + 1;
 }
 
 export function buildAnchorSnapshot(

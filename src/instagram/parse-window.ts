@@ -43,7 +43,13 @@ export function parseMountedWindow(
       for (const unresolved of unresolvedSenders) {
         if (!unresolved.mayBeOutgoing) continue;
         const message = messages[unresolved.index];
-        if (message) messages[unresolved.index] = { ...message, sender: 'You' };
+        if (message) {
+          messages[unresolved.index] = {
+            ...message,
+            sender: 'You',
+            senderFromNeighbor: true,
+          };
+        }
       }
       unresolvedSenders = [];
     } else if (parsed.sender === 'Unknown') {
@@ -57,7 +63,11 @@ export function parseMountedWindow(
       for (const { index } of unresolvedSenders) {
         const unresolved = messages[index];
         if (unresolved) {
-          messages[index] = { ...unresolved, sender: parsed.sender };
+          messages[index] = {
+            ...unresolved,
+            sender: parsed.sender,
+            senderFromNeighbor: true,
+          };
         }
       }
       unresolvedSenders = [];
