@@ -442,7 +442,7 @@ describe('Instagram DOM adapter', () => {
             <a href="/person-a/" aria-label="Open the profile page of Person A">
               <img alt="user-profile-picture" />
             </a>
-            <div role="none"><span>??</span></div>
+            <div role="none"><span>🐥</span></div>
           </div>
         </div>
         <div></div><div></div><div></div><div></div>
@@ -452,7 +452,7 @@ describe('Instagram DOM adapter', () => {
     expect(parseMountedWindow(requiredElement('#scroller')).messages).toMatchObject([
       {
         sender: 'Person A',
-        content: { type: 'text', text: '??' },
+        content: { type: 'text', text: '🐥' },
       },
     ]);
   });
